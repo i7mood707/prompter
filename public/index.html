@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>صانع البرومبت الاحترافي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#ffffff;
+    --bg-tint:#fbfaff;
+    --ink:#16161d;
+    --muted:#71717f;
+    --line:rgba(20,18,40,.09);
+    --line-soft:rgba(20,18,40,.06);
+    --accent:#6d5ef6;
+    --accent-2:#9168f0;
+    --accent-3:#c084fc;
+    --accent-soft:rgba(109,94,246,.10);
+    --card:#f6f5fc;
+    --ok:#16a34a;
+    --danger:#e1467c;
+    --shadow:0 18px 50px -22px rgba(60,40,160,.35);
+    --r:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    display:flex;flex-direction:column;
+    min-height:100dvh;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* توهج خفيف جدًا أعلى الصفحة على خلفية بيضاء */
+  body::before{
+    content:"";position:fixed;inset:-30% 0 auto 0;height:520px;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(620px 320px at 70% -8%, rgba(144,104,240,.13), transparent 70%),
+      radial-gradient(560px 300px at 18% -12%, rgba(192,132,252,.10), transparent 70%);
+    filter:blur(2px);
+  }
+
+  /* ===== الشريط العلوي ===== */
+  .topbar{
+    position:relative;z-index:2;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:18px clamp(16px,4vw,40px);
+    border-bottom:1px solid var(--line-soft);
+    background:rgba(255,255,255,.72);
+    backdrop-filter:saturate(160%) blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand-mark{
+    width:42px;height:42px;border-radius:13px;flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent-3));
+    display:grid;place-items:center;color:#fff;
+    box-shadow:0 10px 24px -8px rgba(109,94,246,.7);
+    animation:floaty 6s ease-in-out infinite;
+  }
+  .brand-mark svg{width:22px;height:22px}
+  .brand-text h1{font-size:18px;font-weight:700;letter-spacing:-.2px}
+  .brand-text p{font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+  .badge{
+    display:flex;align-items:center;gap:7px;flex:none;
+    font-size:12px;font-weight:500;color:var(--accent);
+    background:var(--accent-soft);
+    border:1px solid rgba(109,94,246,.18);
+    padding:7px 12px;border-radius:999px;
+  }
+  .badge .pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.8s ease-in-out infinite}
+
+  /* ===== منطقة المحادثة ===== */
+  .chat{
+    position:relative;z-index:1;flex:1;overflow-y:auto;
+    padding:clamp(18px,4vw,34px) clamp(14px,4vw,40px) 24px;
+    scroll-behavior:smooth;
+  }
+  .chat-inner{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+
+  /* شاشة الترحيب */
+  .welcome{
+    margin:auto;text-align:center;max-width:560px;padding:6vh 8px;
+    animation:msgIn .6s cubic-bezier(.22,1,.36,1) both;
+  }
+  .welcome-orb{
+    width:96px;height:96px;border-radius:50%;margin:0 auto 26px;
+    background:conic-gradient(from 0deg,var(--accent),var(--accent-3),var(--accent-2),var(--accent));
+    filter:blur(.4px);
+    box-shadow:0 24px 60px -18px rgba(124,92,246,.55), inset 0 0 30px rgba(255,255,255,.55);
+    animation:floaty 7s ease-in-out infinite, spin 14s linear infinite;
+    position:relative;
+  }
+  .welcome-orb::after{
+    content:"";position:absolute;inset:14px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.2));
+    mix-blend-mode:overlay;
+  }
+  .welcome h2{font-size:25px;font-weight:700;letter-spacing:-.4px}
+  .welcome p{color:var(--muted);margin-top:10px;font-size:15px;line-height:1.85}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+  .chip{
+    font-family:inherit;font-size:13px;color:var(--ink);cursor:pointer;
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:10px 15px;transition:transform .2s cubic-bezier(.22,1,.36,1),border-color .2s,box-shadow .2s,background .2s;
+  }
+  .chip:hover{transform:translateY(-2px);border-color:rgba(109,94,246,.45);box-shadow:0 10px 22px -14px rgba(109,94,246,.7);background:var(--accent-soft)}
+  .chip:active{transform:translateY(0)}
+
+  /* الرسائل */
+  .msg{display:flex;animation:msgIn .5s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+  .msg.user{justify-content:flex-start}
+  .bubble-user{
+    max-width:min(80%,560px);
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;padding:13px 17px;border-radius:18px 18px 18px 6px;
+    font-size:15px;line-height:1.8;white-space:pre-wrap;word-wrap:break-word;
+    box-shadow:0 14px 30px -16px rgba(109,94,246,.8);
+  }
+
+  /* بطاقة البرومبت الناتج */
+  .prompt-card{
+    width:100%;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;overflow:hidden;box-shadow:var(--shadow);
+  }
+  .pc-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:11px 14px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0));
+  }
+  .pc-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--accent)}
+  .pc-title svg{width:15px;height:15px}
+  .pc-actions{display:flex;gap:7px}
+  .pc-btn{
+    font-family:inherit;display:flex;align-items:center;gap:6px;cursor:pointer;
+    font-size:12px;font-weight:500;color:var(--muted);
+    background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 10px;
+    transition:transform .18s,color .18s,border-color .18s,background .18s;
+  }
+  .pc-btn:hover{color:var(--accent);border-color:rgba(109,94,246,.4);transform:translateY(-1px)}
+  .pc-btn:active{transform:translateY(0)}
+  .pc-btn.done{color:var(--ok);border-color:rgba(22,163,74,.4)}
+  .pc-btn svg{width:14px;height:14px}
+  .pc-body{
+    direction:ltr;text-align:left;
+    font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;line-height:1.7;color:#2a2a35;
+    padding:16px 18px;white-space:pre-wrap;word-wrap:break-word;
+    max-height:60vh;overflow:auto;
+  }
+
+  .msg.error .bubble-user{
+    background:linear-gradient(135deg,#f0608f,var(--danger));
+    border-radius:18px;align-self:center
+  }
+  .msg.error{justify-content:center}
+
+  /* ===== صندوق الكتابة ===== */
+  .composer{position:relative;z-index:2;padding:14px clamp(14px,4vw,40px) 18px;border-top:1px solid var(--line-soft);background:rgba(255,255,255,.85);backdrop-filter:blur(10px)}
+  .composer-inner{
+    max-width:860px;margin:0 auto;display:flex;align-items:flex-end;gap:10px;
+    background:#fff;border:1.5px solid var(--line);border-radius:18px;
+    padding:8px 8px 8px 8px;transition:border-color .25s,box-shadow .25s;
+  }
+  .composer-inner:focus-within{border-color:rgba(109,94,246,.55);box-shadow:0 0 0 4px var(--accent-soft)}
+  #input{
+    flex:1;border:none;outline:none;resize:none;background:transparent;
+    font-family:inherit;font-size:15.5px;line-height:1.7;color:var(--ink);
+    padding:9px 10px;max-height:180px;
+  }
+  #input::placeholder{color:#a6a6b3}
+  .send-btn{
+    flex:none;width:44px;height:44px;border:none;cursor:pointer;border-radius:13px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+    display:grid;place-items:center;
+    box-shadow:0 12px 26px -10px rgba(109,94,246,.85);
+    transition:transform .2s cubic-bezier(.22,1,.36,1),filter .2s,opacity .2s;
+  }
+  .send-btn svg{width:20px;height:20px;transform:scaleX(-1)}
+  .send-btn:hover{transform:translateY(-2px) scale(1.04)}
+  .send-btn:active{transform:translateY(0) scale(.96)}
+  .send-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:grayscale(.3)}
+  .hint{max-width:860px;margin:9px auto 0;font-size:11.5px;color:#a6a6b3;text-align:center}
+
+  /* ===== نافذة التحميل ===== */
+  .overlay{
+    position:fixed;inset:0;z-index:50;display:grid;place-items:center;
+    background:rgba(245,243,255,.55);backdrop-filter:blur(7px);
+    opacity:0;visibility:hidden;transition:opacity .35s ease,visibility .35s;
+  }
+  .overlay.show{opacity:1;visibility:visible}
+  .popup{
+    width:min(380px,90vw);background:#fff;border:1px solid var(--line);
+    border-radius:24px;padding:34px 28px 26px;text-align:center;
+    box-shadow:0 40px 90px -30px rgba(80,50,180,.5);
+    transform:translateY(22px) scale(.94);opacity:0;
+    transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .4s ease;
+  }
+  .overlay.show .popup{transform:none;opacity:1}
+
+  .loader{position:relative;width:84px;height:84px;margin:0 auto 22px}
+  .loader .ring{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,transparent 0deg,var(--accent) 90deg,var(--accent-3) 220deg,transparent 330deg);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));
+            mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));
+    animation:spin .95s linear infinite;will-change:transform;
+  }
+  .loader .ring.two{
+    inset:13px;animation:spin 1.5s linear infinite reverse;
+    background:conic-gradient(from 120deg,transparent 0deg,var(--accent-2) 120deg,transparent 280deg);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));
+            mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));
+  }
+  .loader .core{
+    position:absolute;inset:30px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,var(--accent-3),var(--accent));
+    box-shadow:0 0 22px rgba(124,92,246,.6);
+    animation:pulse 1.4s ease-in-out infinite;will-change:transform,opacity;
+  }
+  .stage{font-size:15.5px;font-weight:600;min-height:24px;letter-spacing:-.2px;transition:opacity .3s ease,transform .3s ease}
+  .dots{display:flex;gap:6px;justify-content:center;margin:14px 0 16px}
+  .dots span{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:bounce 1.2s ease-in-out infinite;will-change:transform,opacity}
+  .dots span:nth-child(2){animation-delay:.18s}
+  .dots span:nth-child(3){animation-delay:.36s}
+  .bar{height:5px;border-radius:99px;background:var(--accent-soft);overflow:hidden;margin-bottom:14px}
+  .bar-fill{height:100%;width:42%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-3));animation:slide 1.5s cubic-bezier(.65,0,.35,1) infinite;will-change:transform}
+  .popup .note{font-size:12px;color:var(--muted);line-height:1.7}
+
+  /* ===== الحركات (60fps: transform/opacity فقط) ===== */
+  @keyframes msgIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.16);opacity:.55}}
+  @keyframes bounce{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+  @keyframes slide{0%{transform:translateX(120%)}100%{transform:translateX(-360%)}}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* تمرير أنيق */
+  .chat::-webkit-scrollbar,.pc-body::-webkit-scrollbar{width:9px}
+  .chat::-webkit-scrollbar-thumb,.pc-body::-webkit-scrollbar-thumb{background:rgba(109,94,246,.22);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+  .chat::-webkit-scrollbar-thumb:hover{background:rgba(109,94,246,.4);background-clip:padding-box}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l2.2 6.2L20.5 9l-5 4 1.7 6.5L12 16l-5.2 3.5L8.5 13l-5-4 6.3-.8L12 2z" fill="currentColor"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>صانع البرومبت الاحترافي</h1>
+        <p>اكتب فكرتك بالعربي · واحصل على برومبت إنجليزي مهيّأ بقواعد احترافية</p>
+      </div>
+    </div>
+    <div class="badge"><span class="pulse"></span> DeepSeek V4 Pro</div>
+  </header>
+
+  <main class="chat" id="chat">
+    <div class="chat-inner" id="thread">
+      <section class="welcome" id="welcome">
+        <div class="welcome-orb"></div>
+        <h2>وش الفكرة اللي ببالك؟</h2>
+        <p>اكتبها بالعربي بأي طريقة، وأنا أحوّلها لك إلى برومبت إنجليزي احترافي منظّم بالدور والسياق والوسوم والأمثلة.</p>
+        <div class="chips" id="chips">
+          <button class="chip">بوست لينكدإن عن أهمية الذكاء الاصطناعي للشركات الصغيرة</button>
+          <button class="chip">كود بايثون يلخّص ملف PDF طويل</button>
+          <button class="chip">صورة سينمائية لمدينة مستقبلية وقت الغروب</button>
+          <button class="chip">خطة محتوى لحساب انستقرام لمطعم</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="composer">
+    <div class="composer-inner">
+      <textarea id="input" rows="1" placeholder="اكتب فكرتك أو طلبك هنا... ثم اضغط Enter"></textarea>
+      <button class="send-btn" id="send" title="إرسال" aria-label="إرسال">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="hint">Enter للإرسال · Shift + Enter لسطر جديد</div>
+  </div>
+
+  <!-- نافذة التحميل -->
+  <div class="overlay" id="overlay">
+    <div class="popup">
+      <div class="loader">
+        <div class="ring"></div>
+        <div class="ring two"></div>
+        <div class="core"></div>
+      </div>
+      <div class="stage" id="stage">نقرأ فكرتك ونحلّلها</div>
+      <div class="dots"><span></span><span></span><span></span></div>
+      <div class="bar"><div class="bar-fill"></div></div>
+      <div class="note">يأخذ النموذج وقته ليُخرج برومبت كامل ومرتّب — قد يستغرق نحو دقيقة.</div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const $ = (s)=>document.querySelector(s);
+  const thread = $("#thread");
+  const chat = $("#chat");
+  const input = $("#input");
+  const send = $("#send");
+  const overlay = $("#overlay");
+  const stageEl = $("#stage");
+  const welcome = $("#welcome");
+
+  const STAGES = [
+    "نقرأ فكرتك ونحلّلها",
+    "نحدّد الدور والشخصية المناسبة",
+    "نبني السياق والجمهور والهدف",
+    "نصيغ المهمة والقيود بدقة",
+    "نضيف وسوم XML والأمثلة",
+    "نطلب التفكير خطوة بخطوة",
+    "نراجع ونلمّع البرومبت النهائي"
+  ];
+  let stageTimer = null;
+
+  // أيقونات
+  const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V5.5A1.5 1.5 0 016.5 4H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const ICON_DONE = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_DL = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_SPARK = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.6 4.6L18 9l-4.4 1.4L12 15l-1.6-4.6L6 9l4.4-1.4L12 3z" fill="currentColor"/></svg>';
+
+  function scrollDown(){ requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; }); }
+
+  function addUser(text){
+    const m = document.createElement("div");
+    m.className = "msg user";
+    const b = document.createElement("div");
+    b.className = "bubble-user";
+    b.textContent = text;
+    m.appendChild(b);
+    thread.appendChild(m);
+    scrollDown();
+  }
+
+  function addError(text){
+    const m = document.createElement("div");
+    m.className = "msg error";
+    const b = document.createElement("div");
+    b.className = "bubble-user";
+    b.textContent = "⚠️ " + text;
+    m.appendChild(b);
+    thread.appendChild(m);
+    scrollDown();
+  }
+
+  function addPrompt(text){
+    const m = document.createElement("div");
+    m.className = "msg assistant";
+    const card = document.createElement("div");
+    card.className = "prompt-card";
+
+    const head = document.createElement("div");
+    head.className = "pc-head";
+    head.innerHTML =
+      '<div class="pc-title">'+ICON_SPARK+'<span>برومبت احترافي · إنجليزي</span></div>'+
+      '<div class="pc-actions">'+
+        '<button class="pc-btn copy">'+ICON_COPY+'<span>نسخ</span></button>'+
+        '<button class="pc-btn dl">'+ICON_DL+'<span>تنزيل</span></button>'+
+      '</div>';
+
+    const body = document.createElement("div");
+    body.className = "pc-body";
+    body.textContent = text;
+
+    card.appendChild(head);
+    card.appendChild(body);
+    m.appendChild(card);
+    thread.appendChild(m);
+
+    head.querySelector(".copy").addEventListener("click", (e)=>{
+      const btn = e.currentTarget;
+      navigator.clipboard.writeText(text).then(()=>{
+        btn.classList.add("done");
+        btn.innerHTML = ICON_DONE + "<span>تم النسخ</span>";
+        setTimeout(()=>{ btn.classList.remove("done"); btn.innerHTML = ICON_COPY + "<span>نسخ</span>"; }, 1600);
+      });
+    });
+    head.querySelector(".dl").addEventListener("click", ()=>{
+      const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "prompt.txt";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    scrollDown();
+  }
+
+  function showOverlay(){
+    let i = 0;
+    stageEl.textContent = STAGES[0];
+    overlay.classList.add("show");
+    stageTimer = setInterval(()=>{
+      i = (i+1) % STAGES.length;
+      stageEl.style.opacity = 0;
+      stageEl.style.transform = "translateY(6px)";
+      setTimeout(()=>{
+        stageEl.textContent = STAGES[i];
+        stageEl.style.opacity = 1;
+        stageEl.style.transform = "none";
+      }, 280);
+    }, 2300);
+  }
+  function hideOverlay(){
+    overlay.classList.remove("show");
+    if(stageTimer){ clearInterval(stageTimer); stageTimer = null; }
+  }
+
+  let busy = false;
+  async function run(){
+    const text = input.value.trim();
+    if(!text || busy) return;
+    busy = true; send.disabled = true;
+
+    if(welcome){ welcome.style.transition="opacity .3s, transform .3s"; welcome.style.opacity=0; welcome.style.transform="translateY(-8px)"; setTimeout(()=>welcome.remove(),300); }
+
+    addUser(text);
+    input.value = ""; autoGrow();
+    showOverlay();
+
+    try{
+      const res = await fetch("/api/generate", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      hideOverlay();
+      if(!res.ok || data.error){ addError(data.error || "تعذّر توليد البرومبت."); }
+      else { addPrompt(data.prompt); }
+    }catch(err){
+      hideOverlay();
+      addError("تعذّر الاتصال بالخادم. تأكد أن الخادم يعمل ثم حاول مجددًا.");
+    }finally{
+      busy = false; send.disabled = false; input.focus();
+    }
+  }
+
+  // إرسال
+  send.addEventListener("click", run);
+  input.addEventListener("keydown",(e)=>{
+    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); run(); }
+  });
+
+  // تكبير تلقائي للحقل
+  function autoGrow(){ input.style.height="auto"; input.style.height = Math.min(input.scrollHeight,180)+"px"; }
+  input.addEventListener("input", autoGrow);
+
+  // أمثلة جاهزة
+  document.querySelectorAll(".chip").forEach(c=>{
+    c.addEventListener("click", ()=>{ input.value = c.textContent.trim(); autoGrow(); input.focus(); });
+  });
+
+  input.focus();
+})();
+</script>
+</body>
+</html>

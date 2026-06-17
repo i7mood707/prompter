@@ -1,0 +1,9 @@
+# أسرار — لا تُرفع أبدًا
+.env
+.env.local
+
+# نظام/أدوات
+.DS_Store
+*.log
+node_modules/
+.claude/
